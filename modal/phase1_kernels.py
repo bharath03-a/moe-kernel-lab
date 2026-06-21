@@ -51,6 +51,16 @@ def run_naive_matmul() -> None:
 
 
 @app.function(image=image, gpu="A100")
+def run_tiled_matmul() -> None:
+    _compile_and_run("tiled_matmul")
+
+
+@app.function(image=image, gpu="A100")
+def run_vectorized_matmul() -> None:
+    _compile_and_run("vectorized_matmul")
+
+
+@app.function(image=image, gpu="A100")
 def profile_matmul(n: int = 1024) -> None:
     """cuBLAS reference: profile torch.matmul to compare against the kernel."""
     import torch
@@ -92,5 +102,11 @@ def profile_matmul(n: int = 1024) -> None:
 
 @app.local_entrypoint()
 def main() -> None:
+    print("\n=== PHASE 1A: NAIVE ===")
     run_naive_matmul.remote()
+    print("\n=== PHASE 1B: TILED (TILE=32) ===")
+    run_tiled_matmul.remote()
+    print("\n=== PHASE 1C: VECTORIZED (float4 + 4x4 register tile) ===")
+    run_vectorized_matmul.remote()
+    print("\n=== PHASE 1D: cuBLAS REFERENCE ===")
     profile_matmul.remote()
